@@ -1,0 +1,293 @@
+<!--
+Árbol Genealógico interactivo de 5 generaciones (estilo fichas verticales)
+Instrucciones rápidas:
+1) Guarda este archivo con nombre: ArbolGenealogico_5_Generaciones.html
+2) Ábrelo en tu navegador para ver el árbol.
+3) Para cada tarjeta, reemplaza la imagen (src) y el atributo data-doc-url con el enlace al documento (Google Drive, OneDrive, etc.).
+   - Para Google Drive: usa el enlace de "preview": https://drive.google.com/file/d/FILE_ID/preview
+4) Sube el archivo a Google Drive o GitHub Pages para compartir.
+
+Detalles técnicos:
+- Diseño vertical: cada generación está en su propio nivel centrado.
+- Pop-up modal usa un <iframe> para mostrar documentos (PDF, imágenes, Google Drive preview).
+- Hay una función helper convertDriveLinkToPreview(link) para convertir vínculos de Drive "share" a preview autom.
+-->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Árbol Genealógico — 5 Generaciones (Fichas Verticales)</title>
+  <style>
+    :root{ --bg:#f6f8fb; --card:#ffffff; --muted:#556; --accent:#2b6cb0 }
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; background:var(--bg); color:var(--muted)}
+    .container{max-width:1200px;margin:32px auto;padding:20px}
+    h1{margin:0 0 12px;font-size:20px;color:#18324a}
+    p.lead{margin:0 0 20px;color:#354b5e}
+
+    /* Generaciones verticales */
+    .generation{display:flex;gap:14px;justify-content:center;align-items:flex-start;margin:22px 0}
+    .generation .card{width:220px;background:var(--card);border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.08);padding:12px;text-align:center;border:1px solid rgba(15,23,42,0.04)}
+    .avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid #fff;margin:-56px auto 8px;box-shadow:0 6px 18px rgba(15,23,42,0.08)}
+    .card .role{font-size:12px;color:#7b8a99;margin-top:6px}
+    .card .name{font-weight:600;margin-top:6px;color:#16324a}
+    .card .small{font-size:12px;color:#8b98a6;margin-top:4px}
+    .card .controls{display:flex;gap:8px;justify-content:center;margin-top:10px}
+    .btn{padding:8px 10px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .btn.view{background:linear-gradient(180deg,#2b6cb0,#1e4f7a);color:#fff}
+    .btn.edit{background:transparent;border:1px solid #d6dde7;color:#274a6f}
+
+    /* Línea vertical que conecta generaciones */
+    .connector{height:26px;width:2px;background:linear-gradient(#2b6cb0,#9fbce6);margin:8px auto;border-radius:4px}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,12,20,0.4);z-index:9999}
+    .modal.open{display:flex}
+    .modal .dialog{width:90%;max-width:980px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px rgba(10,20,40,0.35)}
+    .modal .header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eef3f8}
+    .modal .header .title{font-weight:700}
+    .modal .body{height:70vh}
+    .modal iframe{width:100%;height:100%;border:0}
+    .close-btn{background:transparent;border:0;font-weight:700;font-size:16px;cursor:pointer;color:#334b63}
+
+    /* Responsive */
+    @media (max-width:760px){
+      .generation{flex-wrap:wrap}
+      .card{width:160px}
+      .avatar{width:72px;height:72px;margin-top:-46px}
+    }
+
+    /* helper small text */
+    .hint{font-size:13px;color:#65798a;margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Árbol Genealógico — 5 Generaciones (Fichas Verticales)</h1>
+    <p class="lead">Haz clic en "Ver documentos" para abrir un archivo en una ventana emergente. Reemplaza las imágenes y enlaces con tus archivos (Google Drive recomendado).</p>
+
+    <!-- Generación 1 (Tú) -->
+    <div class="generation" id="gen1">
+      <div class="card" data-id="g1-p1" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Tu+Foto" alt="Tu foto">
+        <div class="role">Tú</div>
+        <div class="name">[Tu Nombre]</div>
+        <div class="small">Generación 1</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g1-p1')">Editar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- Generación 2 (Padres) -->
+    <div class="generation" id="gen2">
+      <div class="card" data-id="g2-p1" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Madre" alt="Madre">
+        <div class="role">Madre</div>
+        <div class="name">[Nombre Madre]</div>
+        <div class="small">Generación 2</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g2-p1')">Editar</button>
+        </div>
+      </div>
+      <div class="card" data-id="g2-p2" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Padre" alt="Padre">
+        <div class="role">Padre</div>
+        <div class="name">[Nombre Padre]</div>
+        <div class="small">Generación 2</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g2-p2')">Editar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- Generación 3 (Abuelos) -->
+    <div class="generation" id="gen3">
+      <div class="card" data-id="g3-p1" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Abuela+Materna" alt="">
+        <div class="role">Abuela materna</div>
+        <div class="name">[Nombre]</div>
+        <div class="small">Generación 3</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g3-p1')">Editar</button>
+        </div>
+      </div>
+      <div class="card" data-id="g3-p2" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Abuelo+Materno" alt="">
+        <div class="role">Abuelo materno</div>
+        <div class="name">[Nombre]</div>
+        <div class="small">Generación 3</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g3-p2')">Editar</button>
+        </div>
+      </div>
+      <div class="card" data-id="g3-p3" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Abuela+Paterna" alt="">
+        <div class="role">Abuela paterna</div>
+        <div class="name">[Nombre]</div>
+        <div class="small">Generación 3</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g3-p3')">Editar</button>
+        </div>
+      </div>
+      <div class="card" data-id="g3-p4" data-doc-url="">
+        <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Abuelo+Paterno" alt="">
+        <div class="role">Abuelo paterno</div>
+        <div class="name">[Nombre]</div>
+        <div class="small">Generación 3</div>
+        <div class="controls">
+          <button class="btn view doc-btn">Ver documentos</button>
+          <button class="btn edit" onclick="editCard('g3-p4')">Editar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- Generación 4 (Bisabuelos) -->
+    <div class="generation" id="gen4">
+      <!-- 8 tarjetas bisabuelos -->
+      <script>
+        // We'll generate las tarjetas de la generación 4 y 5 dinámicamente al cargar el HTML
+      </script>
+    </div>
+
+    <div class="connector"></div>
+
+    <!-- Generación 5 (Tatarabuelos) -->
+    <div class="generation" id="gen5">
+      <!-- 16 tarjetas tatarabuelos -->
+    </div>
+
+    <div class="hint">Consejo: Es más sencillo preparar primero tus documentos en Google Drive, poner permisos de "Cualquiera con el enlace" y pegar aquí el enlace de vista previa.</div>
+  </div>
+
+  <!-- Modal para mostrar documentos -->
+  <div class="modal" id="modal">
+    <div class="dialog">
+      <div class="header">
+        <div class="title" id="modalTitle">Documento</div>
+        <button class="close-btn" id="closeModal">✕</button>
+      </div>
+      <div class="body">
+        <iframe id="docFrame" src="about:blank" frameborder="0"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Helper: convierte enlaces de Drive (share) a preview si detecta patrón
+    function convertDriveLinkToPreview(link){
+      if(!link) return '';
+      try{
+        // Caso: https://drive.google.com/file/d/FILE_ID/view?usp=sharing
+        let m = link.match(/\/d\/(.*?)\//);
+        if(m && m[1]) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+        // Caso: https://drive.google.com/open?id=FILE_ID
+        m = link.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+        if(m && m[1]) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+        // Caso: already a preview link
+        if(link.includes('/preview') || link.includes('docs.google.com')) return link;
+        // Fallback: return original link
+        return link;
+      }catch(e){return link}
+    }
+
+    // Generar las tarjetas para generaciones 4 y 5 (8 + 16)
+    function generateCards(){
+      const gen4 = document.getElementById('gen4');
+      const gen5 = document.getElementById('gen5');
+      for(let i=1;i<=8;i++){
+        const id = 'g4-p'+i;
+        const card = document.createElement('div');
+        card.className='card';
+        card.setAttribute('data-id', id);
+        card.setAttribute('data-doc-url','');
+        card.innerHTML = `\n          <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Bisabuelo+${i}" alt="">\n          <div class="role">Bisabuelo/a</div>\n          <div class="name">[Nombre ${id}]</div>\n          <div class="small">Generación 4</div>\n          <div class="controls">\n            <button class="btn view doc-btn">Ver documentos</button>\n            <button class="btn edit" onclick="editCard('${id}')">Editar</button>\n          </div>`;
+        gen4.appendChild(card);
+      }
+      for(let i=1;i<=16;i++){
+        const id = 'g5-p'+i;
+        const card = document.createElement('div');
+        card.className='card';
+        card.setAttribute('data-id', id);
+        card.setAttribute('data-doc-url','');
+        card.innerHTML = `\n          <img class="avatar" src="https://via.placeholder.com/200x200.png?text=Tatarabuelo+${i}" alt="">\n          <div class="role">Tatarabuelo/a</div>\n          <div class="name">[Nombre ${id}]</div>\n          <div class="small">Generación 5</div>\n          <div class="controls">\n            <button class="btn view doc-btn">Ver documentos</button>\n            <button class="btn edit" onclick="editCard('${id}')">Editar</button>\n          </div>`;
+        gen5.appendChild(card);
+      }
+
+      // Después de generar, enlazamos los botones
+      attachDocButtons();
+    }
+
+    function attachDocButtons(){
+      document.querySelectorAll('.doc-btn').forEach(btn=>{
+        btn.removeEventListener('click', onDocBtnClick);
+        btn.addEventListener('click', onDocBtnClick);
+      });
+    }
+
+    function onDocBtnClick(e){
+      const card = e.target.closest('.card');
+      const docUrl = card.getAttribute('data-doc-url') || '';
+      const title = card.querySelector('.name')?.textContent || 'Documento';
+      if(!docUrl){
+        alert('No hay documento asignado. Usa "Editar" para agregar el enlace al documento.');
+        return;
+      }
+      const preview = convertDriveLinkToPreview(docUrl);
+      openModal(title, preview);
+    }
+
+    // Modal control
+    const modal = document.getElementById('modal');
+    const docFrame = document.getElementById('docFrame');
+    const modalTitle = document.getElementById('modalTitle');
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    modal.addEventListener('click', (ev)=>{ if(ev.target===modal) closeModal(); });
+
+    function openModal(title, url){
+      modalTitle.textContent = title;
+      docFrame.src = url || 'about:blank';
+      modal.classList.add('open');
+    }
+    function closeModal(){
+      modal.classList.remove('open');
+      // limpiar iframe para detener reproducción
+      docFrame.src = 'about:blank';
+    }
+
+    // Editar tarjeta (diálogo simple prompt para cambiar nombre, foto y enlace)
+    function editCard(id){
+      const card = document.querySelector(`[data-id='${id}']`);
+      if(!card) return alert('Tarjeta no encontrada');
+      const currentName = card.querySelector('.name').textContent || '';
+      const newName = prompt('Nuevo nombre completo:', currentName) || currentName;
+      const currentImg = card.querySelector('.avatar').src || '';
+      const newImg = prompt('URL de la foto (dejar vacío para mantener):', currentImg) || currentImg;
+      const currentDoc = card.getAttribute('data-doc-url') || '';
+      const newDoc = prompt('Enlace al documento (Google Drive u otro):', currentDoc) || currentDoc;
+      card.querySelector('.name').textContent = newName;
+      card.querySelector('.avatar').src = newImg;
+      card.setAttribute('data-doc-url', newDoc);
+    }
+
+    // Al inicio
+    window.addEventListener('DOMContentLoaded', ()=>{
+      generateCards();
+      attachDocButtons();
+    });
+  </script>
+</body>
+</html>
